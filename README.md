@@ -28,6 +28,31 @@ xcode-select --install
 
 Full Xcode is not required.
 
+## System Permissions
+
+The patcher handles local code-signing, hardened runtime library validation, and helper launch constraints. It does **not** silently grant macOS privacy permissions.
+
+Mac Mouse Fix depends on the helper's Accessibility permission to observe and remap input. Because this patcher re-signs the app locally, macOS may treat `Mac Mouse Fix Helper` as a changed app and require you to approve Accessibility again.
+
+After patching, the installer calls Mac Mouse Fix's own Accessibility refresh flow:
+
+- `Mac Mouse Fix Helper.app --args forceUpdateAccessibilitySettings`
+- `macmousefix:restarthelper?delay=0`
+
+This should make Mac Mouse Fix show its built-in Accessibility permission UI when approval is needed. You still have to approve the permission yourself; the installer cannot and should not bypass macOS TCC.
+
+If Mac Mouse Fix asks for permission or mouse features do not work:
+
+1. Open `System Settings > Privacy & Security > Accessibility`.
+2. Enable `Mac Mouse Fix Helper`.
+3. If it is already enabled but still not working, remove the old entry and add the helper again from:
+
+```text
+/Applications/Mac Mouse Fix.app/Contents/Library/LoginItems/Mac Mouse Fix Helper.app
+```
+
+The installer cannot bypass this step. macOS requires explicit user approval for Accessibility.
+
 ## Restore
 
 The installer creates a backup under:
@@ -57,6 +82,7 @@ To restore the latest backup:
 - This is an unofficial community patch, not an official Mac Mouse Fix release.
 - The patch is intended as a temporary workaround until an official Mac Mouse Fix build supports macOS 27.
 - Local re-signing may make macOS treat the app as a modified local build. The script keeps a backup for this reason.
+- Local re-signing may require re-approving `Mac Mouse Fix Helper` in Accessibility.
 - If the helper does not start immediately after patching, open Mac Mouse Fix and toggle "Enable Mac Mouse Fix" off and on.
 
 ## Advanced Usage
@@ -83,6 +109,12 @@ Build and patch without launching Mac Mouse Fix, useful for testing on a copied 
 
 ```bash
 MMF_NO_LAUNCH=1 MMF_APP_PATH="/path/to/Mac Mouse Fix.app" /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
+```
+
+Skip the Accessibility UI trigger, useful for maintainer tests:
+
+```bash
+MMF_SKIP_ACCESSIBILITY_UI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
 ```
 
 ---
@@ -117,6 +149,31 @@ xcode-select --install
 
 不需要完整 Xcode。
 
+## 系统权限
+
+安装器会处理本地代码签名、hardened runtime 的 library validation、以及 helper 启动约束。它不会静默授予 macOS 隐私权限。
+
+Mac Mouse Fix 依赖 `Mac Mouse Fix Helper` 的“辅助功能”权限来监听和改写输入。由于这个补丁会对 app 做本地重新签名，macOS 可能会把 `Mac Mouse Fix Helper` 当成“变更后的 app”，因此需要你重新批准辅助功能权限。
+
+打完补丁后，安装器会调用 Mac Mouse Fix 自己的辅助功能刷新流程：
+
+- `Mac Mouse Fix Helper.app --args forceUpdateAccessibilitySettings`
+- `macmousefix:restarthelper?delay=0`
+
+这样在需要重新授权时，Mac Mouse Fix 应该会弹出它自己的辅助功能授权界面。你仍然需要亲自批准权限；安装器不能、也不应该绕过 macOS TCC。
+
+如果 Mac Mouse Fix 提示权限，或者鼠标功能没有生效：
+
+1. 打开 `系统设置 > 隐私与安全性 > 辅助功能`。
+2. 打开 `Mac Mouse Fix Helper`。
+3. 如果它已经打开但仍然无效，先删除旧条目，再从下面这个路径重新添加 helper：
+
+```text
+/Applications/Mac Mouse Fix.app/Contents/Library/LoginItems/Mac Mouse Fix Helper.app
+```
+
+安装器不能绕过这一步。macOS 要求辅助功能权限必须由用户明确批准。
+
 ## 恢复
 
 安装器会把备份放在：
@@ -146,6 +203,7 @@ xcode-select --install
 - 这是非官方社区补丁，不是 Mac Mouse Fix 官方版本。
 - 它适合作为官方 macOS 27 兼容版本发布前的临时方案。
 - 本地重新签名会让 macOS 把这个 app 视为修改过的本地版本，所以脚本会先备份。
+- 本地重新签名可能需要你在“辅助功能”里重新授权 `Mac Mouse Fix Helper`。
 - 如果补丁后 helper 没有马上启动，打开 Mac Mouse Fix，把 “Enable Mac Mouse Fix” 关掉再打开一次。
 
 ## 高级用法
@@ -172,4 +230,10 @@ MMF_BACKUP_DIR="$HOME/Desktop/MMF Backups" /bin/bash -c "$(curl -fsSL https://ra
 
 ```bash
 MMF_NO_LAUNCH=1 MMF_APP_PATH="/path/to/Mac Mouse Fix.app" /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
+```
+
+跳过辅助功能 UI 触发，适合维护者测试：
+
+```bash
+MMF_SKIP_ACCESSIBILITY_UI=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
 ```

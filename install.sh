@@ -8,6 +8,7 @@ BACKUP_DIR="${MMF_BACKUP_DIR:-$HOME/Library/Application Support/Mac Mouse Fix Ma
 IDENTITY="${MMF_CODESIGN_IDENTITY:--}"
 NO_LAUNCH="${MMF_NO_LAUNCH:-0}"
 SKIP_STOP="${MMF_SKIP_STOP:-0}"
+SKIP_ACCESSIBILITY_UI="${MMF_SKIP_ACCESSIBILITY_UI:-0}"
 WORK_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/mmf-mac27-patcher.XXXXXX")"
 PATCH_DYLIB="@executable_path/../Frameworks/libMMF27Patch.dylib"
 HELPER_REL="Contents/Library/LoginItems/Mac Mouse Fix Helper.app"
@@ -76,6 +77,39 @@ verify_helper_loaded_patch() {
   vmmap "$pid" 2>/dev/null | grep -q "libMMF27Patch.dylib"
 }
 
+print_permission_note() {
+  cat <<EOF
+
+System permission note:
+- This patcher re-signs Mac Mouse Fix locally. macOS may treat the helper as a
+  changed app for Privacy & Security permissions.
+- The installer tries to trigger Mac Mouse Fix's own Accessibility permission UI.
+- If mouse features still do not work after patching, open:
+  System Settings > Privacy & Security > Accessibility
+- Enable "Mac Mouse Fix Helper". If it is already enabled but still not working,
+  remove the old entry and add it again from:
+  $HELPER_APP
+
+EOF
+}
+
+trigger_mmf_accessibility_flow() {
+  if [[ "$SKIP_ACCESSIBILITY_UI" == "1" ]]; then
+    warn "MMF_SKIP_ACCESSIBILITY_UI=1 is set; not triggering Mac Mouse Fix's Accessibility UI."
+    return
+  fi
+
+  log "Refreshing Mac Mouse Fix Accessibility registration"
+  if ! open -W -n -a "$HELPER_APP" --args forceUpdateAccessibilitySettings >/dev/null 2>&1; then
+    warn "Could not run Mac Mouse Fix Helper's forceUpdateAccessibilitySettings mode."
+  fi
+
+  log "Triggering Mac Mouse Fix permission UI"
+  open "$APP_PATH" >/dev/null 2>&1 || true
+  sleep 2
+  open "macmousefix:restarthelper?delay=0" >/dev/null 2>&1 || true
+}
+
 restore_latest_backup() {
   local latest_file latest_backup
   latest_file="$BACKUP_DIR/latest-backup.txt"
@@ -96,6 +130,7 @@ restore_latest_backup() {
   log "Restored: $APP_PATH"
 
   open "$APP_PATH" >/dev/null 2>&1 || true
+  print_permission_note
   printf '\nRestore complete.\n'
 }
 
@@ -113,6 +148,7 @@ main() {
   require_tool clang
   require_tool codesign
   require_tool ditto
+  require_tool open
 
   if [[ "$(uname -s)" != "Darwin" ]]; then
     die "This patcher only runs on macOS."
@@ -184,9 +220,12 @@ main() {
   log "Starting Mac Mouse Fix"
   if [[ "$NO_LAUNCH" == "1" ]]; then
     warn "MMF_NO_LAUNCH=1 is set; skipping app launch and helper load check."
+    print_permission_note
     printf '\nDone. If anything goes wrong, restore the backup at:\n%s\n' "$backup_app"
     return
   fi
+
+  trigger_mmf_accessibility_flow
 
   open "$APP_PATH"
   sleep 6
@@ -199,6 +238,7 @@ main() {
     warn "Helper is running, but libMMF27Patch.dylib was not observed yet. Try toggling Mac Mouse Fix off and on."
   fi
 
+  print_permission_note
   printf '\nDone. If anything goes wrong, restore the backup at:\n%s\n' "$backup_app"
 }
 
