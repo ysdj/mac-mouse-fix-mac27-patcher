@@ -1,0 +1,8 @@
+.DS_Store
+*.app
+*.dylib
+*.tmp
+build/
+dist/
+Backups/
+latest-backup.txt
