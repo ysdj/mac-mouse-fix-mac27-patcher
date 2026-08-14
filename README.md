@@ -1,3 +1,5 @@
+
+
 # Mac Mouse Fix macOS 27 Patcher
 
 Unofficial one-command hotpatch for [Mac Mouse Fix](https://macmousefix.com/) on macOS 27. It backports the macOS 26/27 three-finger swipe fallback from [noah-nuebling/mac-mouse-fix#1875](https://github.com/noah-nuebling/mac-mouse-fix/pull/1875) without requiring users to clone or build the full Mac Mouse Fix Xcode project.
@@ -91,6 +93,12 @@ Patch a different app path:
 
 ```bash
 MMF_APP_PATH="/path/to/Mac Mouse Fix.app" /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
+```
+
+Skip stopping Mac Mouse Fix before patching:
+
+```bash
+MMF_SKIP_STOP=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/ysdj/mac-mouse-fix-mac27-patcher/main/install.sh)"
 ```
 
 Use a specific code-signing identity instead of ad-hoc signing:
